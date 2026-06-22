@@ -1,0 +1,10 @@
+let discordbot = require("./discordbot.ax")
+let bot = discordbot("bottokengoeshere")
+bot.addchannel("channelidhere")
+bot.onmessage(fn(event) {
+    print("msg: " + event["content"])
+})
+bot.oncommand("ping", fn(event, args) {
+    bot.sendmessage(event["channel"], "pong")
+})
+bot.start()
