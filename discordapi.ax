@@ -1,0 +1,24 @@
+import "http"
+import "json"
+
+let getmessages = fn(token, channel, after) {
+    let url = "https://discord.com/api/v9/channels/" + channel + "/messages"
+    let headers = {"Authorization": "Bot " + token, "Content-Type": "application/json"}
+    let params = ""
+    if after != none {
+        params = "?after=" + after
+    }
+    let resp = http.get(url + params, headers)
+    if resp.status == 200 {
+        return json.loads(resp.body)
+    }
+    return []
+}
+let sendmessage = fn(token, channel, text) {
+    let url = "https://discord.com/api/v9/channels/" + channel + "/messages"
+    let headers = {"Authorization": "Bot " + token, "Content-Type": "application/json"}
+    let payload = json.dumps({"content": text})
+    let resp = http.post(url, payload, headers)
+    return resp
+}
+export = {"getmessages": getmessages, "sendmessage": sendmessage}
