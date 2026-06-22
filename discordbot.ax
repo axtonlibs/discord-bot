@@ -1,0 +1,64 @@
+import "discordapi"
+import "sys"
+
+let discordbot = class {
+    let init = fn(token) {
+        this.token = token
+        this.channels = {}
+        this.lastids = {}
+        this.pollinterval = 2
+        this.prefix = "/"
+        this.messagehandler = none
+        this.commandhandlers = {}
+    }
+    let addchannel = fn(channelid) {
+        this.channels[channelid] = true
+        this.lastids[channelid] = none
+    }
+    let onmessage = fn(handler) {
+        this.messagehandler = handler
+    }
+    let oncommand = fn(name, handler) {
+        this.commandhandlers[name] = handler
+    }
+    let sendmessage = fn(channel, text) {
+        return discordapi.sendmessage(this.token, channel, text)
+    }
+    let handle = fn(event) {
+        let content = event["content"]
+        if this.messagehandler {
+            this.messagehandler(event)
+        }
+        if content != none && content.startswith(this.prefix) {
+            let parts = content.split(" ")
+            let cmd = parts[0][len(this.prefix):]
+            let args = parts[1:len(parts)]
+            let handler = this.commandhandlers[cmd]
+            if handler != none {
+                handler(event, args)
+            }
+        }
+    }
+    let start = fn() {
+        while true {
+            for channelid in this.channels {
+                let messages = discordapi.getmessages(this.token, channelid, this.lastids[channelid])
+                if len(messages) > 0 {
+                    messages.reverse()
+                    for msg in messages {
+                        let event = {
+                            "channel": channelid,
+                            "content": msg["content"],
+                            "author": msg["author"]["id"],
+                            "raw": msg
+                        }
+                        this.handle(event)
+                    }
+                    this.lastids[channelid] = messages[-1]["id"]
+                }
+            }
+            sleep(this.pollinterval)
+        }
+    }
+}
+export = {"discordbot": discordbot}
